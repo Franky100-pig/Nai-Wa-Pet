@@ -59,26 +59,6 @@
     color: #d9dfe8; font-size: 12px; white-space: nowrap;
   }
 
-  #modes {
-    position: fixed; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 44px);
-    transform: translateX(-50%);
-    display: flex; gap: 6px;
-    padding: 5px; border-radius: 12px;
-    background: rgba(10, 14, 20, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  #modes button {
-    font: inherit; font-size: 12px;
-    color: #d9dfe8; background: rgba(255, 255, 255, 0.06);
-    border: 1px solid transparent;
-    border-radius: 8px; padding: 5px 10px; cursor: pointer;
-  }
-  #modes button.on {
-    background: rgba(255, 206, 51, 0.18);
-    border-color: rgba(255, 206, 51, 0.45);
-    color: #ffd75e;
-  }
-
   #sizes {
     position: fixed; right: 12px; bottom: max(14px, env(safe-area-inset-bottom));
     display: flex; gap: 6px;
@@ -110,10 +90,6 @@
 <iframe id="pet" src="../renderer/index.html" scrolling="no" title="奶蛙"></iframe>
 
 <div id="hud">奶蛙桌宠 · 手机形态模拟</div>
-<div id="modes">
-  <button data-m="climb" class="on">贴边爬</button>
-  <button data-m="float">自由漂</button>
-</div>
 <div id="sizes">
   <button data-r="0.22">小</button>
   <button data-r="0.28" class="on">中</button>

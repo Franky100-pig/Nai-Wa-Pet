@@ -1,67 +1,70 @@
-/* 手机悬浮窗的"世界"模拟器
-   —— 这段逻辑接下来会 1:1 翻成 Kotlin，Android 那边用同一个状态机移动窗口。
-   渲染层本身不知道自己在哪，只负责演：idle / walk / fall。 */
+/* 手机悬浮窗的"世界"模拟器 —— A 方案：贴边爬
+   这段逻辑接下来会 1:1 翻成 Kotlin，Android 那边用同一个状态机移动窗口。
+   渲染层只负责演：idle / walk / fall。
+
+   关键设计：窗口是【正方形】，边长 = 角色高度。
+   这样旋转 90° 时视觉框不变，贴墙时位置不会跳，Kotlin 那边也少一堆换算。 */
 (() => {
   const petEl = document.getElementById('pet');
-  const ASPECT = 260 / 200;      // 渲染层 viewBox 的高宽比
-  const SPEED_K = 0.6;           // 每秒走几个"身位"
-  const GRAVITY = 2400;
+  const ASPECT = 260 / 200;      // 渲染层 viewBox 高宽比
+  const SPEED_K = 0.62;          // 每秒走几个身位
+  const GRAVITY = 2600;
+  const REST = 0.44;             // 落地弹性
+  const MAX_BOUNCE = 3;
 
   let world = { L: 0, T: 0, R: 0, B: 0 };
-  let w = 0, h = 0;              // 未旋转时的尺寸（原子窗口）
-  let ratio = 0.28;              // 宽度占屏幕比例
+  let ratio = 0.28;              // 角色宽度占屏宽
+  let S = 0;                     // 正方形窗口边长（= 角色高度）
   let edge = 'floor';            // floor | right | left
-  let state = 'idle';            // idle | walk | fall
-  let cx = 0, cy = 0;            // 视觉中心
-  let dir = 1;
-  let vy = 0;
-  let timer = 1400;
-  let last = 0;
-  let mode = 'climb';        // climb 贴边爬 | float 自由漂
-  let vx = 0, vy2 = 0;
-  let drift = 0;
+  let state = 'idle';            // idle | walk | peek | fall | dizzy
+  let cx = 0, cy = 0, rot = 0;
+  let dir = 1, vy = 0, vx = 0, spin = 0, bounces = 0;
+  let timer = 1500, peek = 0, dizzy = 0, tAcc = 0;
+  let last = 0, lastMode = '';
+
+  const normRot = (r) => ((r + 180) % 360 + 360) % 360 - 180;
 
   function drive(msg) {
     try { petEl.contentWindow.postMessage(msg, '*'); } catch { /* 还没加载完 */ }
   }
 
   function measure() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    // 模拟状态栏 / 手势条的安全区
-    world = { L: 4, T: 54, R: vw - 4, B: vh - 34 };
-    w = Math.round(vw * ratio);
-    h = Math.round(w * ASPECT);
-    petEl.style.width = w + 'px';
-    petEl.style.height = h + 'px';
+    const vw = window.innerWidth, vh = window.innerHeight;
+    world = { L: 4, T: 54, R: vw - 4, B: vh - 34 };   // 模拟状态栏 / 手势条
+    const roleW = vw * ratio;                          // 角色实际宽度
+    S = Math.round(roleW * ASPECT);                    // 正方形窗口边长
+    petEl.style.width = S + 'px';
+    petEl.style.height = S + 'px';
 
-    if (edge === 'floor') {
-      cx = Math.min(Math.max(cx, world.L + w / 2), world.R - w / 2);
-      cy = world.B - h / 2;
-    } else if (edge === 'right') {
-      cx = world.R - h / 2;
-      cy = Math.min(cy, world.B - w / 2);
-    } else {
-      cx = world.L + h / 2;
-      cy = Math.min(cy, world.B - w / 2);
-    }
+    const minX = world.L + S / 2, maxX = world.R - S / 2;
+    cx = Math.min(Math.max(cx || minX, minX), maxX);
+    if (edge === 'floor') cy = world.B - S / 2;
+    else if (edge === 'right') cx = world.R - S / 2;
+    else if (edge === 'left') cx = world.L + S / 2;
     place();
   }
 
   function place() {
-    const rot = edge === 'right' ? -90 : edge === 'left' ? 90 : 0;
-    // 旋转是绕中心转的，所以 left/top 只跟中心有关
-    petEl.style.left = (cx - w / 2) + 'px';
-    petEl.style.top = (cy - h / 2) + 'px';
-    petEl.style.transform = 'rotate(' + rot + 'deg)';
-    drive({ mode: state === 'fall' ? 'fall' : (state === 'walk' ? 'walk' : 'idle'), facing: dir });
+    petEl.style.left = (cx - S / 2) + 'px';
+    petEl.style.top = (cy - S / 2) + 'px';
+    petEl.style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
+    const m = state === 'fall' ? 'fall' : state === 'walk' ? 'walk' : 'idle';
+    if (m !== lastMode) { lastMode = m; drive({ mode: m, facing: dir }); }
+  }
+
+  function toFloor() {
+    edge = 'floor';
+    rot = 0;
+    cy = world.B - S / 2;
   }
 
   function toWall(side) {
     edge = side;
     state = 'walk';
-    cx = side === 'right' ? world.R - h / 2 : world.L + h / 2;
-    cy = world.B - w / 2;
+    dir = 1;
+    rot = side === 'right' ? -90 : 90;
+    cx = side === 'right' ? world.R - S / 2 : world.L + S / 2;
+    cy = world.B - S / 2;
   }
 
   function corner(side) {
@@ -69,64 +72,89 @@
     else { dir *= -1; state = 'walk'; }
   }
 
-  function stepFloat(dt) {
-    const speed = w * 0.38;
-    drift -= dt;
-    if (drift <= 0) {
-      drift = 1.6 + Math.random() * 2.4;
-      const a = Math.random() * Math.PI * 2;
-      vx = Math.cos(a);
-      vy2 = Math.sin(a) * 0.55;          // 竖向慢一点，别像弹珠
+  function startFall() {
+    state = 'fall';
+    vy = 40;
+    // 往屏幕内侧倒，别贴着墙直直掉
+    const inward = cx < (world.L + world.R) / 2 ? 1 : -1;
+    vx = inward * (40 + Math.random() * 70);
+    spin = (Math.random() < 0.5 ? -1 : 1) * (220 + Math.random() * 180);
+    bounces = 0;
+  }
+
+  function stepWalk(dt) {
+    const speed = S * SPEED_K * 0.78;   // 正方形窗口比角色宽，按视觉宽折算
+    if (edge === 'floor') {
+      cx += dir * speed * dt;
+      if (cx <= world.L + S / 2) { cx = world.L + S / 2; corner('left'); }
+      else if (cx >= world.R - S / 2) { cx = world.R - S / 2; corner('right'); }
+    } else {
+      cy -= speed * dt;
+      if (cy <= world.T + S / 2) {
+        cy = world.T + S / 2;
+        state = 'peek';          // 爬到顶，先探个头
+        peek = 0.45;
+      }
     }
-    cx += vx * speed * dt;
-    cy += vy2 * speed * dt;
+  }
 
-    const minX = world.L + w / 2, maxX = world.R - w / 2;
-    const minY = world.T + h / 2, maxY = world.B - h / 2;
-    if (cx < minX) { cx = minX; vx = Math.abs(vx); }
-    if (cx > maxX) { cx = maxX; vx = -Math.abs(vx); }
-    if (cy < minY) { cy = minY; vy2 = Math.abs(vy2); }
-    if (cy > maxY) { cy = maxY; vy2 = -Math.abs(vy2); }
+  function stepFall(dt) {
+    vy += GRAVITY * dt;
+    cy += vy * dt;
+    cx += vx * dt;
+    rot += spin * dt;
 
-    state = 'walk';
-    place();
+    const minX = world.L + S / 2, maxX = world.R - S / 2;
+    if (cx < minX) { cx = minX; vx = Math.abs(vx) * 0.55; spin *= -0.6; }
+    if (cx > maxX) { cx = maxX; vx = -Math.abs(vx) * 0.55; spin *= -0.6; }
+
+    const floorY = world.B - S / 2;
+    if (cy >= floorY) {
+      cy = floorY;
+      const hit = Math.abs(vy);
+      if (hit > 300 && bounces < MAX_BOUNCE) {
+        vy = -hit * REST;
+        vx *= 0.6;
+        spin *= 0.5;
+        bounces++;
+        drive({ action: 'land', impact: Math.min(1, hit / 1500) });
+      } else {
+        vy = 0;
+        vx = 0;
+        rot = normRot(rot);
+        state = 'dizzy';
+        dizzy = 1;
+        tAcc = 0;
+        drive({ action: 'land', impact: 0.95 });
+      }
+    }
   }
 
   function step(dt) {
-    if (mode === 'float') { stepFloat(dt); return; }
-    const speed = w * SPEED_K;
-
-    if (state === 'idle') {
+    if (state === 'peek') {
+      peek -= dt;
+      if (peek <= 0) startFall();
+    } else if (state === 'fall') {
+      stepFall(dt);
+    } else if (state === 'dizzy') {
+      dizzy -= dt * 1.45;
+      tAcc += dt;
+      rot = rot * (1 - dt * 6) + Math.sin(tAcc * 22) * 5.5 * Math.max(0, dizzy);
+      if (dizzy <= 0) {
+        rot = 0;
+        state = 'idle';
+        toFloor();
+        timer = 1600 + Math.random() * 2400;
+        dir = Math.random() < 0.5 ? 1 : -1;
+      }
+    } else if (state === 'idle') {
       timer -= dt * 1000;
       if (timer <= 0) {
         state = 'walk';
         if (edge === 'floor' && Math.random() < 0.5) dir *= -1;
       }
     } else if (state === 'walk') {
-      if (edge === 'floor') {
-        cx += dir * speed * dt;
-        if (cx <= world.L + w / 2) { cx = world.L + w / 2; corner('left'); }
-        else if (cx >= world.R - w / 2) { cx = world.R - w / 2; corner('right'); }
-      } else {
-        cy -= speed * dt;                       // 沿墙往上爬
-        if (cy <= world.T + w / 2) {            // 爬到顶就掉下来
-          cy = world.T + w / 2;
-          state = 'fall';
-          vy = 0;
-        }
-      }
-    } else if (state === 'fall') {
-      vy += GRAVITY * dt;
-      cy += vy * dt;
-      if (cy >= world.B - h / 2) {
-        cy = world.B - h / 2;
-        vy = 0;
-        edge = 'floor';
-        state = 'idle';
-        timer = 1800 + Math.random() * 2600;
-        dir = Math.random() < 0.5 ? 1 : -1;
-        drive({ action: 'land', impact: 0.65 });
-      }
+      stepWalk(dt);
     }
     place();
   }
@@ -137,17 +165,6 @@
     step(dt);
     requestAnimationFrame(loop);
   }
-
-  document.querySelectorAll('#modes button').forEach((b) => {
-    b.addEventListener('click', () => {
-      document.querySelectorAll('#modes button').forEach((x) => x.classList.remove('on'));
-      b.classList.add('on');
-      mode = b.dataset.m;
-      if (mode === 'float') { state = 'walk'; }
-      else { edge = 'floor'; state = 'idle'; timer = 600; cy = world.B - h / 2; }
-      place();
-    });
-  });
 
   document.querySelectorAll('#sizes button').forEach((b) => {
     b.addEventListener('click', () => {
@@ -161,13 +178,17 @@
   window.addEventListener('resize', measure);
   window.addEventListener('orientationchange', () => setTimeout(measure, 250));
 
-  // 调试/截图用：能在控制台里读状态、强制爬墙
-  window.__petSim = () => ({ edge, state, cx: Math.round(cx), cy: Math.round(cy), w, h, mode });
+  // 调试/截图用
+  window.__petSim = () => ({
+    edge, state, mode: lastMode,
+    cx: Math.round(cx), cy: Math.round(cy), rot: Math.round(rot), S
+  });
   window.__forceWall = (side) => toWall(side);
+  window.__jumpTop = () => { if (edge !== 'floor') cy = world.T + S / 2 + 2; };
 
   measure();
-  cx = world.R - w / 2 - 20;
-  cy = world.B - h / 2;
+  cx = world.R - S / 2 - 12;
+  toFloor();
   place();
   requestAnimationFrame((t) => { last = t; loop(t); });
 })();

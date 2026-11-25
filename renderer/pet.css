@@ -81,8 +81,15 @@ html, body {
 .state-drag #legR { transform: translateY(3px); }
 .state-drag .pupil { transform: scale(1.12); transform-box: view-box; }
 
-/* 下落：竖直拉长 */
-.state-fall #squash { transform: scale(0.95, 1.08); }
+/* 下落：越掉越快，越掉越长，眼睛也睁大（像在尖叫） */
+@keyframes fallStretch {
+  0%   { transform: scale(0.98, 1.04); }
+  100% { transform: scale(0.84, 1.21); }
+}
+.state-fall #squash { animation: fallStretch 0.5s ease-in forwards; }
+.state-fall .pupil { transform: scale(1.2); transform-box: view-box; }
+.state-fall #mouthIdle { display: none; }
+.state-fall #mouthSmall { display: block; }
 
 /* 睡觉 */
 @keyframes breatheSlow {
