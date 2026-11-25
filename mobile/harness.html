@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>奶蛙桌宠 · 手机形态模拟</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #1b2230;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Microsoft YaHei", sans-serif;
+    user-select: none; -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  /* 假装是手机桌面，用来判断遮挡和大小 */
+  #wall {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(120% 80% at 50% 0%, #2a3550 0%, #1b2230 55%, #121722 100%);
+  }
+  #icons {
+    position: absolute; inset: 12% 8% auto 8%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 22px 10px;
+  }
+  #icons i {
+    aspect-ratio: 1;
+    border-radius: 22%;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    display: block;
+  }
+  #dock {
+    position: absolute; left: 8%; right: 8%; bottom: 26px;
+    height: 74px; border-radius: 26px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  #pet {
+    position: absolute;
+    border: 0;
+    background: transparent;
+    transform-origin: 50% 50%;
+    will-change: transform, left, top;
+    display: block;
+  }
+
+  #hud {
+    position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top));
+    transform: translateX(-50%);
+    padding: 7px 12px; border-radius: 999px;
+    background: rgba(10, 14, 20, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #d9dfe8; font-size: 12px; white-space: nowrap;
+  }
+
+  #modes {
+    position: fixed; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 44px);
+    transform: translateX(-50%);
+    display: flex; gap: 6px;
+    padding: 5px; border-radius: 12px;
+    background: rgba(10, 14, 20, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  #modes button {
+    font: inherit; font-size: 12px;
+    color: #d9dfe8; background: rgba(255, 255, 255, 0.06);
+    border: 1px solid transparent;
+    border-radius: 8px; padding: 5px 10px; cursor: pointer;
+  }
+  #modes button.on {
+    background: rgba(255, 206, 51, 0.18);
+    border-color: rgba(255, 206, 51, 0.45);
+    color: #ffd75e;
+  }
+
+  #sizes {
+    position: fixed; right: 12px; bottom: max(14px, env(safe-area-inset-bottom));
+    display: flex; gap: 6px;
+    padding: 6px; border-radius: 14px;
+    background: rgba(10, 14, 20, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  #sizes button {
+    font: inherit; font-size: 12px;
+    color: #d9dfe8; background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px; padding: 6px 11px; cursor: pointer;
+  }
+  #sizes button.on {
+    background: rgba(255, 206, 51, 0.18);
+    border-color: rgba(255, 206, 51, 0.45);
+    color: #ffd75e;
+  }
+</style>
+</head>
+<body>
+<div id="wall">
+  <div id="icons">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+  <div id="dock"></div>
+</div>
+
+<iframe id="pet" src="../renderer/index.html" scrolling="no" title="奶蛙"></iframe>
+
+<div id="hud">奶蛙桌宠 · 手机形态模拟</div>
+<div id="modes">
+  <button data-m="climb" class="on">贴边爬</button>
+  <button data-m="float">自由漂</button>
+</div>
+<div id="sizes">
+  <button data-r="0.22">小</button>
+  <button data-r="0.28" class="on">中</button>
+  <button data-r="0.36">大</button>
+</div>
+
+<script src="harness.js"></script>
+</body>
+</html>

@@ -402,6 +402,21 @@ api.onMenuClose(() => {
   menu.classList.add('hidden');
 });
 
+// ── 外部驱动（Android WebView / 手机模拟器用）─────────────────────
+// 原生侧没法直接调渲染层的函数，统一走 postMessage 或 window.petDrive()
+window.petDrive = (msg) => {
+  const d = typeof msg === 'string' ? JSON.parse(msg) : msg || {};
+  if (d.mode) { baseMode = d.mode; if (typeof d.facing === 'number') facing = d.facing; render(); }
+  if (d.action === 'laugh') doLaugh();
+  else if (d.action === 'feed') doFeed();
+  else if (d.action === 'poke') doPoke();
+  else if (d.action === 'land') doLand(d.impact ?? 0.5);
+  if (d.sleep !== undefined) { baseMode = d.sleep ? 'sleep' : 'idle'; render(); }
+};
+window.addEventListener('message', (e) => {
+  if (e.data && typeof e.data === 'object') window.petDrive(e.data);
+});
+
 // ── 启动 ───────────────────────────────────────────────────────
 (async function boot() {
   const init = await api.ready();

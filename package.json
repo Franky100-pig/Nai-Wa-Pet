@@ -9,7 +9,8 @@
     "pack": "bash tools/pack.sh",
     "icon": "electron tools/make-icon.js --no-sandbox",
     "pack:win": "bash tools/pack-win.sh",
-    "ico": "python3 tools/make-ico.py"
+    "ico": "python3 tools/make-ico.py",
+    "mobile": "bash tools/serve-mobile.sh"
   },
   "devDependencies": {
     "electron": "44.9.1",
