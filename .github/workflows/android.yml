@@ -1,0 +1,66 @@
+name: android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'renderer/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: 构建 debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: naiwapet-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/android-')
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: naiwapet-debug-apk
+          path: out
+
+      - name: 挂到 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
+          name: 奶蛙桌宠 ${{ github.ref_name }}
+          body: |
+            安卓悬浮窗版。装上之后：
+            1. 打开 App，点「授予悬浮窗权限」
+            2. 选大小，点「放出来」
+            3. 它会沿着屏幕底边走，走到角落就爬墙，爬到顶掉下来
+
+            这是 debug 签名的包，安装时如果提示"未经检测"，选仍然安装。
