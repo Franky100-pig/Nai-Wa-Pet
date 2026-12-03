@@ -53,6 +53,9 @@ jobs:
           name: naiwapet-debug-apk
           path: out
 
+      - name: 改成顺眼的名字
+        run: mv out/app-debug.apk "out/NaiwaPet-android-${GITHUB_REF_NAME}.apk"
+
       - name: 挂到 Release
         uses: softprops/action-gh-release@v2
         with:

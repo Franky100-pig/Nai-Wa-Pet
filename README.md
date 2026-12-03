@@ -29,6 +29,18 @@
 
 它不会出现在任务栏和 Alt-Tab 里（故意的），**要退出就右键点它 →「退出」**。
 
+### Android
+
+从 [Releases](../../releases) 下 `NaiwaPet-android-*.apk`（由 CI 构建）。
+
+装上之后：打开 App → ① 授予悬浮窗权限 → ② 选大小 → ③ 放出来。
+它会沿着屏幕底边走，走到角落就贴墙往上爬，爬到顶掉下来还会摔懵。
+
+> 这是 debug 签名，安装时提示"未经检测"就选仍然安装。
+> 小米 / OPPO / vivo 还要额外开「后台弹出界面」之类的开关，App 里有分机型提示。
+
+源码在 `android/`，构建和设计说明见 [docs/ANDROID.md](docs/ANDROID.md)。
+
 ### 从源码跑
 
 ```bash

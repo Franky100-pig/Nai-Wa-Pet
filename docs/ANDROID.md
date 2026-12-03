@@ -93,10 +93,35 @@ dizzy ──> idle
 - 移动超过 8dp → 进入拖动，直接跟手
 - 抬手时位移 < 8dp 且 < 300ms → 当作点击
 
-## 待办
+## 已经落地的
 
-- [ ] Kotlin 工程骨架（OverlayService + WebView + 权限引导）
-- [ ] `assets/renderer/` 打进 APK，走 `file:///android_asset/`
-- [ ] JS 桥：`window.petDrive()` 已经有了，Kotlin 用 `evaluateJavascript` 驱动状态
-- [ ] 尺寸设置界面（小/中/大 + 保存）
-- [ ] GitHub Actions 出 APK（本机没有 Android SDK）
+- [x] Kotlin 工程：`android/`，`OverlayService` + `PetWorld` + `MainActivity`
+- [x] `assets/renderer/` 由 gradle 的 `syncRenderer` 任务在 `preBuild` 前从 `../renderer`
+      同步进来 —— 一份代码两边用，不会漂移
+- [x] JS 桥：`window.petDrive({mode, facing, action, impact})`，Kotlin 用
+      `evaluateJavascript` 驱动，只在模式变化时调，不每帧调
+- [x] 尺寸设置（小/中/大）存 SharedPreferences，换档会重启服务生效
+- [x] GitHub Actions 出 APK（本机没有 Android SDK，只能靠 CI）
+
+## 构建
+
+```bash
+# 本机（装了 Android Studio / SDK 的话）
+cd android && gradle assembleDebug
+
+# 或者推 tag 让 CI 出包并挂 Release
+git tag android-v0.1.0 && git push origin android-v0.1.0
+```
+
+CI 地址：`.github/workflows/android.yml`。产物在 Actions 的 artifact，
+打 `android-*` tag 时会自动传到 Release。
+
+> CI 第一次挂在 Maven Central 的 429 限流上，所以 `settings.gradle.kts` 里加了阿里云镜像。
+
+## 还没验证过的
+
+本机没有安卓设备，以下都只是"按 API 文档写对了"，没真跑过：
+
+- WebView 在透明悬浮窗里会不会出黑底（多数机器没问题，个别 ROM 需要 `setLayerType(SOFTWARE)`）
+- `root.rotation` 每帧设置的实际性能
+- 国产 ROM 上 `SYSTEM_ALERT_WINDOW` 的放行率
