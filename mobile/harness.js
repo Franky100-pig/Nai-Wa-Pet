@@ -20,6 +20,7 @@
   let cx = 0, cy = 0, rot = 0;
   let dir = 1, vy = 0, vx = 0, spin = 0, bounces = 0;
   let timer = 1500, peek = 0, dizzy = 0, tAcc = 0;
+  let walkLeft = 0;          // 这一段还能走多久，走完自己决定掉头还是站住
   let last = 0, lastMode = '';
 
   const normRot = (r) => ((r + 180) % 360 + 360) % 360 - 180;
@@ -65,6 +66,7 @@
     rot = side === 'right' ? -90 : 90;
     cx = side === 'right' ? world.R - S / 2 : world.L + S / 2;
     cy = world.B - S / 2;
+    walkLeft = 4000;
   }
 
   function corner(side) {
@@ -86,6 +88,17 @@
     const speed = S * SPEED_K * 0.78;   // 正方形窗口比角色宽，按视觉宽折算
     if (edge === 'floor') {
       cx += dir * speed * dt;
+      walkLeft -= dt * 1000;
+      // 没走到墙也可能折返：随机掉头，或者干脆站住看会儿
+      if (walkLeft <= 0) {
+        if (Math.random() < 0.45) {
+          state = 'idle';
+          timer = 800 + Math.random() * 1800;
+          return;
+        }
+        dir *= -1;
+        walkLeft = 1500 + Math.random() * 3000;
+      }
       if (cx <= world.L + S / 2) { cx = world.L + S / 2; corner('left'); }
       else if (cx >= world.R - S / 2) { cx = world.R - S / 2; corner('right'); }
     } else {
@@ -152,6 +165,7 @@
       if (timer <= 0) {
         state = 'walk';
         if (edge === 'floor' && Math.random() < 0.5) dir *= -1;
+        walkLeft = 1500 + Math.random() * 3000;   // 每段长度随机，别每次走满全程
       }
     } else if (state === 'walk') {
       stepWalk(dt);
